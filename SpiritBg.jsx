@@ -1,9 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, forwardRef, useImperativeHandle } from 'react'
+import { createPortal } from 'react-dom'
 import * as THREE from 'three'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import bgUrl from './bg.jpg'
+import bgVideoUrl from './bg-video.mp4'
 
 const TEX_W = 256
 const TEX_H = 256
@@ -183,18 +181,18 @@ void main() {
 
   vec3 light = normalize(vec3(-0.4, 0.6, 0.8));
   float diffuse = max(dot(normal, light), 0.0);
-  float ambient = 0.005;
+  float ambient = 0.038;
   vec3 viewDir = vec3(0.0, 0.0, 1.0);
   vec3 halfDir = normalize(light + viewDir);
-  float specular = pow(max(dot(normal, halfDir), 0.0), 80.0) * 1.8;
-  float rim = pow(1.0 - z, 2.0) * 0.65;
+  float specular = pow(max(dot(normal, halfDir), 0.0), 80.0) * 3.05;
+  float rim = pow(1.0 - z, 2.0) * 1.12;
 
-  float centerGlow = smoothstep(60.0, 0.0, vCenterDist) * 0.25;
+  float centerGlow = smoothstep(60.0, 0.0, vCenterDist) * 0.49;
 
-  float concentration = pow(smoothstep(0.18, 0.0, r), 2.0) * 0.5;
-  vec3 col = baseCol * (ambient + diffuse * 1.8 + centerGlow) + vec3(specular) + rim * baseCol + concentration * baseCol;
+  float concentration = pow(smoothstep(0.18, 0.0, r), 2.0) * 0.88;
+  vec3 col = baseCol * (ambient + diffuse * 2.28 + centerGlow) + vec3(specular) + rim * baseCol + concentration * baseCol;
   float edge = smoothstep(0.48, 0.42, r);
-  float a = edge * smoothstep(0.0, 0.15, vLife) * (0.35 + centerGlow * 0.08);
+  float a = edge * smoothstep(0.0, 0.15, vLife) * (0.67 + centerGlow * 0.145);
   gl_FragColor = vec4(col * a, a);
 }
 `
@@ -204,23 +202,26 @@ void main() {
    ══════════════════════════════════════════ */
 
 const PRESETS = {
-  default: { bg: 0x08080c, c1: '#ffffff', c2: '#8899bb' },
-  sunny:   { bg: 0x100c06, c1: '#ffeedd', c2: '#cc8844' },
-  rain:    { bg: 0x080a10, c1: '#99bbff', c2: '#445588' },
-  snow:    { bg: 0x0c0e14, c1: '#ddeeff', c2: '#778899' },
+  default: { bg: 0x08080c, c1: '#ffffff', c2: '#b3bbc8' },
+  sunny:   { bg: 0x100a0a, c1: '#ffe4de', c2: '#d4a09a' },
+  rain:    { bg: 0x0c0c0a, c1: '#d8d4cc', c2: '#a8a49c' },
+  snow:    { bg: 0x0a080a, c1: '#d0e4f8', c2: '#a8c8e8' },
 }
 
 /* ══════════════════════════════════════════
    React Component
    ══════════════════════════════════════════ */
 
-export function SpiritBg({ className, weather }) {
+export const SpiritBg = forwardRef(function SpiritBg({ className, weather }, ref) {
   const containerRef = useRef(null)
+  const canvasLayerRef = useRef(null)
   const weatherRef = useRef(weather)
   weatherRef.current = weather
 
+  useImperativeHandle(ref, () => containerRef.current)
+
   useEffect(() => {
-    const el = containerRef.current
+    const el = canvasLayerRef.current
     if (!el) return
 
     let w = el.clientWidth
@@ -228,10 +229,10 @@ export function SpiritBg({ className, weather }) {
     let raf
 
     // ── Renderer ──
-    const renderer = new THREE.WebGLRenderer({ antialias: false })
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(w, h)
-    renderer.setClearColor(0x000000)
+    renderer.setClearColor(0x000000, 0)
     el.appendChild(renderer.domElement)
 
     // ── Main scene & camera ──
@@ -239,13 +240,6 @@ export function SpiritBg({ className, weather }) {
     const camera = new THREE.PerspectiveCamera(45, w / h, 10, 3000)
     camera.position.set(300, 60, 300).normalize().multiplyScalar(800)
     camera.lookAt(0, 50, 0)
-
-    // ── Background image ──
-    const loader = new THREE.TextureLoader()
-    loader.load(bgUrl, (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace
-      scene.background = tex
-    })
 
     // ── FBO render targets (ping-pong) ──
     const rtOpts = {
@@ -338,7 +332,7 @@ export function SpiritBg({ className, weather }) {
         tPos: { value: null },
         uMouse: { value: new THREE.Vector3(0, 0, 0) },
         c1: { value: new THREE.Color('#ffffff') },
-        c2: { value: new THREE.Color('#8899bb') },
+        c2: { value: new THREE.Color('#b3bbc8') },
       },
       vertexShader: PARTICLE_VS,
       fragmentShader: PARTICLE_FS,
@@ -348,14 +342,6 @@ export function SpiritBg({ className, weather }) {
     })
 
     scene.add(new THREE.Points(pGeo, pMat))
-
-    // ── Bloom post-processing ──
-    const composer = new EffectComposer(renderer)
-    composer.addPass(new RenderPass(scene, camera))
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(w, h), 0.1, 0.3, 0.5
-    )
-    composer.addPass(bloomPass)
 
     // ── Mouse tracking ──
     const mouse = new THREE.Vector2(0, 0)
@@ -373,8 +359,6 @@ export function SpiritBg({ className, weather }) {
     window.addEventListener('mousemove', onMouseMove)
 
     // ── Color transition targets ──
-    const currentBg = new THREE.Color(0x08080c)
-    const targetBg = new THREE.Color()
     const targetC1 = new THREE.Color()
     const targetC2 = new THREE.Color()
 
@@ -390,7 +374,6 @@ export function SpiritBg({ className, weather }) {
 
       // Color transitions based on weather
       const preset = PRESETS[weatherRef.current] || PRESETS.default
-      targetBg.set(preset.bg)
       targetC1.set(preset.c1)
       targetC2.set(preset.c2)
       pMat.uniforms.c1.value.lerp(targetC1, 0.04)
@@ -426,10 +409,12 @@ export function SpiritBg({ className, weather }) {
       renderer.render(simScene, simCamera)
       renderer.setRenderTarget(null)
 
-      // Render particles with bloom
+      // Render particles on a transparent canvas layer
       pMat.uniforms.tPos.value = rtA.texture
       pMat.uniforms.uMouse.value.copy(mouse3d)
-      composer.render()
+      renderer.setRenderTarget(null)
+      renderer.clear()
+      renderer.render(scene, camera)
     }
 
     loop()
@@ -441,7 +426,6 @@ export function SpiritBg({ className, weather }) {
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
-      composer.setSize(w, h)
     }
     window.addEventListener('resize', onResize)
 
@@ -459,9 +443,25 @@ export function SpiritBg({ className, weather }) {
       posMat.dispose()
       pGeo.dispose()
       pMat.dispose()
-      composer.dispose()
     }
   }, [])
 
-  return <div ref={containerRef} className={className} />
-}
+  return (
+    <>
+      <div ref={containerRef} className={className}>
+        <video
+          className="spirit-bg__video"
+          src={bgVideoUrl}
+          autoPlay
+          muted
+          loop
+          playsInline
+        />
+      </div>
+      {createPortal(
+        <div ref={canvasLayerRef} className="spirit-bg__particles" />,
+        document.body
+      )}
+    </>
+  )
+})
