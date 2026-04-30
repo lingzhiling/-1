@@ -46,9 +46,9 @@ export function Home({ onEnter }) {
   }, [])
 
   const weatherOptions = [
-    { id: 'sunny', label: '设备连接方式', icon: '☀️', accent: '#f0cfc7' },
-    { id: 'rain', label: '记录查看方式', icon: '🌧️', accent: '#ccc8c0' },
-    { id: 'snow', label: '通知提示方式', icon: '❄️', accent: '#a8c8e8' },
+    { id: 'sunny', label: '预览场景一', icon: '☀️', accent: '#a8c8e8' },
+    { id: 'rain', label: '预览场景二', icon: '🌧️', accent: '#ccc8c0' },
+    { id: 'snow', label: '预览场景三', icon: '❄️', accent: '#f0cfc7' },
   ]
 
   useEffect(() => {
@@ -183,7 +183,14 @@ export function Home({ onEnter }) {
         </section>
       </div>
 
-      <section className="section-black-tail" />
+      <section className="section-black-tail">
+        <div className="black-tail__info">
+          <h3 className="black-tail__info-title">数据来源说明</h3>
+          <p className="black-tail__info-text">
+            1. 场景中的文字数据为 AI 对录音豆内容的结构化整理。2. 文字和场景的对应关系由 AI 根据当天内容进行对应展示。3. 理想态是在灵动岛中展示，本处只做简单预览。
+          </p>
+        </div>
+      </section>
     </div>
   )
 }

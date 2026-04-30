@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -n home,sunny,snow,pure -c blue,yellow,cyan,green \"vite --host localhost\" \"vite ../晴天 --host localhost --port 5191 --config ../晴天/vite.config.js\" \"vite ../雪天 --host localhost --port 5192 --config ../雪天/vite.config.js\" \"vite ../晴天纯净版 --host localhost --port 5193 --config ../晴天纯净版/vite.config.js\"",
     "build": "vite build"
   },
   "dependencies": {
@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^9.2.1",
     "vite": "^8.0.1"
   }
 }

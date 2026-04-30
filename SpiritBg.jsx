@@ -203,9 +203,9 @@ void main() {
 
 const PRESETS = {
   default: { bg: 0x08080c, c1: '#ffffff', c2: '#b3bbc8' },
-  sunny:   { bg: 0x100a0a, c1: '#ffe4de', c2: '#d4a09a' },
+  sunny:   { bg: 0x0a080a, c1: '#d0e4f8', c2: '#a8c8e8' },
   rain:    { bg: 0x0c0c0a, c1: '#d8d4cc', c2: '#a8a49c' },
-  snow:    { bg: 0x0a080a, c1: '#d0e4f8', c2: '#a8c8e8' },
+  snow:    { bg: 0x100a0a, c1: '#ffe4de', c2: '#d4a09a' },
 }
 
 /* ══════════════════════════════════════════
